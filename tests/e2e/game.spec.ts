@@ -268,9 +268,16 @@ test("responsive home, entry, lobby, all four mechanics, final results, replay a
     await expect(
       a.getByRole("button", { name: "Start our game" }),
     ).toBeDisabled();
+    // A replay with the same partner keeps the saved question.
+    await expect(a.locator(".custom-list li")).toHaveCount(1);
+    await a.locator(".custom-details summary").click();
+    await a.getByRole("button", { name: "Edit", exact: true }).click();
+    await a.getByLabel("Question (").fill("Unsaved draft?");
+    await b.getByRole("button", { name: "Leave room", exact: false }).click();
+    await expect(a.locator(".custom-list li")).toHaveCount(0);
+    await expect(a.locator("#custom-text")).toHaveCount(0);
     await a.getByRole("button", { name: "Leave room", exact: false }).click();
     await expect(a.getByRole("button", { name: "Let’s play" })).toBeVisible();
-    await b.getByRole("button", { name: "Leave room", exact: false }).click();
     expect(errors).toEqual([]);
   } finally {
     await aContext.close();

@@ -113,6 +113,36 @@ async function fixture(
   return { app, url, client, send };
 }
 
+test("a surviving socket cannot replay a question from the previous pair", async (t) => {
+  const { app, client, send } = await fixture(t);
+  const host = await client();
+  const guest = await client();
+  const created = await send(host, "create", { name: "Host" });
+  assert(created.ok && created.session);
+  const code = created.session.code;
+  assert((await send(guest, "join", { code, name: "Guest" })).ok);
+  const room = app.engine.rooms.get(code)!;
+  const request = command(
+    "custom",
+    {
+      questions: [
+        { id: "custom_1", mode: "most_likely", pack: "fun", text: "Old pair?" },
+      ],
+    },
+    { phaseId: room.phaseId },
+  );
+  const retry = async () =>
+    (await host.timeout(1000).emitWithAck("command", request)) as Ack;
+  assert((await retry()).ok);
+  assert((await retry()).ok);
+  assert((await send(guest, "leave")).ok);
+  const next = await client();
+  assert((await send(next, "join", { code, name: "Next" })).ok);
+  const stale = await retry();
+  assert(!stale.ok && stale.code === "STALE");
+  assert.deepEqual(room.custom, []);
+});
+
 test("raw Engine.IO and unjoined sockets expire despite chatter; admitted players remain", async (t) => {
   let now = 0;
   const { app, url, client, send } = await fixture(t, {

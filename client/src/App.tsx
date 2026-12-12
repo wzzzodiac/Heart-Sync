@@ -722,7 +722,12 @@ function Lobby({ s, send, busy }: { s: Snapshot; send: Send; busy: boolean }) {
           </div>
         </section>
       </div>
-      <CustomEditor s={s} send={send} disabled={disabled} />
+      <CustomEditor
+        key={s.players.map((player) => player.id).join(":")}
+        s={s}
+        send={send}
+        disabled={disabled}
+      />
       <div className="availability">
         <span>{s.availability.total} questions available</span>
         <span>
@@ -817,7 +822,9 @@ function CustomEditor({
       <summary>
         Your own little plot twists <span>{s.custom.length} / 20</span>
       </summary>
-      <p className="muted">Room questions disappear when this room closes.</p>
+      <p className="muted">
+        Room questions disappear when either player leaves.
+      </p>
       <label className="checkbox-label">
         <input
           type="checkbox"

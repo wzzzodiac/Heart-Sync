@@ -479,7 +479,7 @@ test("pending evaluations remain secret through a reconnect and paused snapshots
   assert.equal(f.snapshots.b2.ownVote, null);
   assert.equal(f.snapshots.b2.phase, "evaluating");
 });
-test("voluntary leave is immediate, custom questions persist, abandoned-room TTL releases everything", () => {
+test("leaving clears the pair's questions, transfers host and keeps idle expiry", () => {
   const f = fixture("most_likely", { ttlMs: 100 });
   f.ok(
     f.execute("a", "custom", {
@@ -496,11 +496,73 @@ test("voluntary leave is immediate, custom questions persist, abandoned-room TTL
   f.start();
   f.ok(f.execute("a", "leave"));
   assert.equal(f.snapshots.b.phase, "lobby");
-  assert.equal(f.snapshots.b.custom.length, 1);
+  assert.deepEqual(f.snapshots.b.custom, []);
+  assert.equal(f.snapshots.b.availability.custom, 0);
+  assert.deepEqual(f.snapshots.b.settings, DEFAULT_SETTINGS);
   assert.equal(f.snapshots.b.hostId, f.b.playerId);
+  f.ok(f.execute("c", "join", { code: f.b.code, name: "New partner" }));
+  assert.deepEqual(f.snapshots.c.custom, []);
+  assert(!JSON.stringify(f.snapshots.c).includes("Our question?"));
   f.advance(101);
   assert.equal(f.engine.rooms.size, 0);
   assert.equal(f.engine.connections.size, 0);
+});
+
+test("grace preserves the same pair, expiry clears questions, history and retries", () => {
+  const f = fixture();
+  const room = f.engine.rooms.get(f.a.code)!;
+  const seats = [...room.players];
+  const questions = [
+    {
+      id: "custom_1",
+      mode: "most_likely",
+      pack: "fun",
+      text: "Private prompt?",
+    },
+  ];
+  f.ok(
+    f.execute("a", "settings", {
+      settings: { ...room.settings, packs: ["spicy"] },
+    }),
+  );
+  const request = {
+    requestId: randomUUID(),
+    phaseId: room.phaseId,
+    roundId: null,
+    type: "custom",
+    payload: { questions },
+  };
+  f.ok(f.engine.execute("a", request));
+  f.start();
+  f.answer("a", f.a.playerId);
+  f.answer("b", f.b.playerId);
+  f.engine.disconnect("b");
+  f.advance(59);
+  f.ok(f.execute("b2", "resume", { code: f.b.code, token: f.b.token }));
+  assert.deepEqual(f.snapshots.b2.custom, questions);
+  assert.equal(f.snapshots.b2.history.length, 1);
+  assert(seats.every((seat) => seat.cache.size > 0));
+  assert(
+    !JSON.stringify([...seats[0].cache.values()]).includes("Private prompt?"),
+  );
+  f.ok(f.engine.execute("a", request));
+  f.engine.disconnect("b2");
+  f.advance(60);
+  assert(seats.every((seat) => !seat.cache.size));
+  assert.deepEqual(room.settings, DEFAULT_SETTINGS);
+  assert.deepEqual(room.custom, []);
+  assert.deepEqual(room.deck, []);
+  assert.deepEqual(room.history, []);
+  assert.equal(room.round, null);
+  assert(room.players.every((player) => !player.ready));
+  assert(!f.execute("b3", "resume", { code: f.b.code, token: f.b.token }).ok);
+  f.ok(f.execute("c", "join", { code: f.a.code, name: "New partner" }));
+  const stale = f.engine.execute("a", request);
+  assert(!stale.ok && stale.code === "STALE");
+  assert.deepEqual(f.snapshots.c.custom, []);
+  assert.deepEqual(f.snapshots.c.history, []);
+  assert.equal(f.snapshots.c.availability.custom, 0);
+  assert(!JSON.stringify(f.snapshots.c).includes("Private prompt?"));
 });
 
 test("Guess evaluations award exactly 1 / 0.5 / 0, and invalid votes are rejected", () => {

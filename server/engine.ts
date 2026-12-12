@@ -1,4 +1,4 @@
-import { randomBytes, randomInt, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import {
   DEFAULT_SETTINGS,
@@ -17,6 +17,11 @@ import {
   type Stats,
   type Vote,
 } from "../shared/schema.js";
+
+// Compare retries without keeping a second copy of questions or answers.
+export function fingerprint(command: Command) {
+  return createHash("sha256").update(JSON.stringify(command)).digest("hex");
+}
 
 class GameError extends Error {
   constructor(
@@ -375,6 +380,10 @@ export class Engine {
   }
   private remove(room: Room, player: Player) {
     if (player.socketId) this.connections.delete(player.socketId);
+    // A seat is released only on leave or grace expiry, never on a short pause.
+    for (const seat of room.players) seat.cache.clear();
+    room.custom = [];
+    room.settings = structuredClone(DEFAULT_SETTINGS);
     room.players = room.players.filter((p) => p !== player);
     if (!room.players.length) {
       this.rooms.delete(room.code);
@@ -558,11 +567,11 @@ export class Engine {
       }
       requireThat(found, "Join a room first.", "SESSION_GONE");
       const { room, player } = found;
-      const fingerprint = JSON.stringify(cmd);
+      const signature = fingerprint(cmd);
       const cached = player.cache.get(cmd.requestId);
       if (cached) {
         requireThat(
-          cached.fingerprint === fingerprint,
+          cached.fingerprint === signature,
           "Request ID already used.",
         );
         this.sync(room, player);
@@ -743,7 +752,7 @@ export class Engine {
       }
       if (changed) room.lastActivity = this.now();
       const ack: Ack = { ok: true };
-      player.cache.set(cmd.requestId, { fingerprint, ack });
+      player.cache.set(cmd.requestId, { fingerprint: signature, ack });
       if (player.cache.size > 200)
         player.cache.delete(player.cache.keys().next().value!);
       if (changed) this.emit(room);

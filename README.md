@@ -59,7 +59,7 @@ New rooms always start with the standard packs only (200 questions). Each option
 
 The four JSON files in [`questions/`](questions/README.md) are the only built-in source of truth. See the editing guide for complete examples, stable IDs, validation, and publishing. The [generated catalog](questions/CATALOG.md) is a readable index of all questions. Never put secrets in this public repository.
 
-The host can add, edit, or delete up to 20 temporary questions in the lobby (Most Likely, This or That, Convince Me). Eligible room questions take priority in the selected count; excess blocks starting. Pack filters affect only the bank. Custom questions and settings changes reset everyone's Ready state. Temporary questions disappear when the room closes.
+The host can add, edit, or delete up to 20 temporary questions in the lobby (Most Likely, This or That, Convince Me). Eligible room questions take priority in the selected count; excess blocks starting. Pack filters affect only the bank. Custom questions and settings changes reset everyone's Ready state. Temporary questions belong to the current pair.
 
 ## Project structure
 
@@ -77,7 +77,7 @@ docs/          Architecture, deployment and verification notes
 
 There are at most **five rooms per server process** and two players per room. Room codes do not reclaim occupied seats; a random per-seat reconnect token is kept in `sessionStorage` for that tab. Only the display name is remembered in `localStorage`. Invite links contain the room code only.
 
-A disconnect pauses the game clock for up to 60 seconds. Returning restores the same seat and a private snapshot. A duplicate connection for the same token replaces the older connection explicitly. After the grace period, the missing seat is released, the remaining player returns to the lobby, and host transfers if needed. Leaving does this immediately. Room questions survive while someone remains. Empty rooms expire after grace; rooms without a successful game action for two hours expire, even if a forgotten tab remains open. Background state sync does not extend this TTL.
+A disconnect pauses the game clock for up to 60 seconds. Returning restores the same seat and a private snapshot. A duplicate connection for the same token replaces the older connection explicitly. After the grace period, the missing seat is released, the remaining player returns to the lobby, and host transfers if needed. Leaving does this immediately. Changing partners clears room questions, previous results and retry data, and restores default settings. Reconnecting within the grace period or playing again together keeps your room questions. Empty rooms expire after grace; rooms without a successful game action for two hours expire, even if a forgotten tab remains open. Background state sync does not extend this TTL.
 
 Restarts and deployments erase all rooms. The app handles a missing room and offers a fresh start. No persistence is promised.
 

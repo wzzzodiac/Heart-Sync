@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { Server, type Socket } from "socket.io";
-import { Engine, type EngineOptions } from "./engine.js";
+import { Engine, fingerprint, type EngineOptions } from "./engine.js";
 import { loadBank } from "./bank.js";
 import type { Ack, Command } from "../shared/schema.js";
 export function createApp(
@@ -116,14 +116,14 @@ export function createApp(
         return;
       }
       const cmd = input as Command;
-      const fingerprint = JSON.stringify(input);
+      const admission = ["create", "join", "resume"].includes(cmd.type);
       const cached =
         typeof cmd.requestId === "string"
           ? cache.get(cmd.requestId)
           : undefined;
       if (cached) {
         ack(
-          cached.fingerprint === fingerprint
+          cached.fingerprint === fingerprint(cmd)
             ? cached.ack
             : {
                 ok: false,
@@ -133,7 +133,7 @@ export function createApp(
         );
         return;
       }
-      if (["create", "join", "resume"].includes(cmd.type)) {
+      if (admission) {
         if (!allowAddress(attempts, socket.handshake.address, 30)) {
           rateLimit(
             (result) => ack(result),
@@ -143,9 +143,12 @@ export function createApp(
         }
       }
       const result = engine.execute(socket.id, input);
-      // Cache successful commands before acknowledging, including admission. Retry uses the exact request ID.
-      if (result.ok && typeof cmd.requestId === "string") {
-        cache.set(cmd.requestId, { fingerprint, ack: result });
+      // Only admission ACKs belong here. The engine owns retries for each seat.
+      if (admission && result.ok && typeof cmd.requestId === "string") {
+        cache.set(cmd.requestId, {
+          fingerprint: fingerprint(cmd),
+          ack: result,
+        });
         if (cache.size > 200) cache.delete(cache.keys().next().value!);
       }
       ack(result);
