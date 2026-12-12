@@ -388,7 +388,9 @@ function Home({ onPlay }: { onPlay: () => void }) {
   return (
     <main className="home">
       <section className="home-copy">
-        <h1>Heart <em>Sync</em></h1>
+        <h1>
+          Heart <em>Sync</em>
+        </h1>
         <Button onClick={onPlay}>
           Let’s play <span aria-hidden="true">↗</span>
         </Button>
@@ -1021,9 +1023,7 @@ function Round({
                 <span>✓</span>
                 <h2>Your answer is locked.</h2>
                 <p>{answerLabel(s.selfId, s.ownAnswer)}</p>
-                <small>
-                  Waiting for {partner.label}.
-                </small>
+                <small>Waiting for {partner.label}.</small>
               </div>
             ) : q.mode === "most_likely" || q.mode === "this_or_that" ? (
               <div className="answer-options">
@@ -1242,9 +1242,7 @@ function Final({
         ))}
         <span>✦</span>
       </div>
-      <h1>
-        Results
-      </h1>
+      <h1>Results</h1>
       <p className="muted">{s.players.map((p) => p.label).join(" & ")}</p>
       <div className="final-summary">
         <div className="final-score">
@@ -1313,9 +1311,7 @@ function Final({
           Leave room
         </button>
       </div>
-      <p className="fine-print">
-        Both players must select Ready again.
-      </p>
+      <p className="fine-print">Both players must select Ready again.</p>
       <details className="history">
         <summary>Round history</summary>
         <ol>
