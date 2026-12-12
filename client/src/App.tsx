@@ -222,7 +222,6 @@ export function App() {
             Heart<span>Sync</span>
           </span>
         </a>
-        <div className="header-note">A LITTLE PLAY. A LITTLE CLOSER.</div>
         {snapshot ? (
           <button
             className="text-button"
@@ -232,7 +231,7 @@ export function App() {
             Leave room <span aria-hidden="true">↗</span>
           </button>
         ) : (
-          <span className="edition">THE TWO-PLAYER EDITION</span>
+          <span className="edition">2 PLAYERS</span>
         )}
       </header>
       {error && (
@@ -273,7 +272,7 @@ export function App() {
       ) : (
         <div className="game-layout">
           <aside className="room-sidebar">
-            <div className="eyebrow">YOUR LITTLE CORNER</div>
+            <div className="eyebrow">ROOM CODE</div>
             <div className="room-code">{snapshot.code}</div>
             <div className="copy-row">
               <Copy text={snapshot.code} label="Copy code" />
@@ -341,15 +340,7 @@ export function App() {
               </small>
             </div>
             <div className="sidebar-bottom">
-              <span className="tiny-star">✦</span>
-              <p>
-                Good conversations
-                <br />
-                <em>start with a little play.</em>
-              </p>
               <span className="privacy-note">
-                Just the two of you.
-                <br />
                 Answers stay secret until reveal.
               </span>
             </div>
@@ -357,12 +348,11 @@ export function App() {
           <main className="game-main" aria-busy={busy}>
             {status !== "connected" || snapshot.phase === "paused" ? (
               <section className="pause-panel">
-                <div className="eyebrow">SAVING YOUR PLACE</div>
-                <h1>A little intermission.</h1>
+                <h1>Game paused</h1>
                 <p>
                   {status !== "connected"
-                    ? "Your connection dropped. We’re finding your way back."
-                    : "Your partner is reconnecting. The game clock is paused."}
+                    ? "Reconnecting…"
+                    : "Your partner is reconnecting."}
                 </p>
                 {snapshot.graceUntil && (
                   <p className="countdown-number">
@@ -391,11 +381,6 @@ export function App() {
           </main>
         </div>
       )}
-      <footer className="site-footer">
-        <span>HEART SYNC</span>
-        <span>Made for two. Meant for a good time.</span>
-        <span>A game, never a relationship test.</span>
-      </footer>
     </div>
   );
 }
@@ -403,64 +388,16 @@ function Home({ onPlay }: { onPlay: () => void }) {
   return (
     <main className="home">
       <section className="home-copy">
-        <div className="eyebrow">
-          <span className="live-dot" /> YOUR NEXT STAY-IN DATE
-        </div>
-        <h1>
-          Same questions.
-          <br />
-          Different minds.
-          <br />
-          <em>A little closer.</em>
-        </h1>
-        <p className="home-description">
-          A private game night for you and your favorite person. A few
-          unexpected questions. A little friendly persuasion. A lot to talk
-          about.
-        </p>
+        <h1>Heart <em>Sync</em></h1>
         <Button onClick={onPlay}>
           Let’s play <span aria-hidden="true">↗</span>
         </Button>
-        <span className="under-cta">
-          Two players · Two devices · One shared moment
-        </span>
-        <div className="home-features">
-          <div>
-            <b>01</b>
-            <span>
-              No accounts.
-              <br />
-              Just a room code.
-            </span>
-          </div>
-          <div>
-            <b>02</b>
-            <span>
-              Secret answers.
-              <br />
-              Shared surprises.
-            </span>
-          </div>
-          <div>
-            <b>03</b>
-            <span>
-              Four ways
-              <br />
-              to find your sync.
-            </span>
-          </div>
-        </div>
+        <span className="under-cta">One device per player</span>
       </section>
       <section className="home-art">
         <Landscape />
-        <div className="art-caption">
-          Meet me on
-          <br />
-          <em>your wavelength.</em>
-          <span>✦</span>
-        </div>
         <div className="floating-question">
-          <span className="eyebrow">A LITTLE PREVIEW</span>
+          <span className="eyebrow">SAMPLE QUESTION</span>
           <p>
             Who is more likely to say
             <br />
@@ -471,7 +408,6 @@ function Home({ onPlay }: { onPlay: () => void }) {
             <span>Definitely them?</span>
           </div>
         </div>
-        <div className="art-footnote">PLAY · LAUGH · LEARN · GROW TOGETHER</div>
       </section>
       <section className="mode-strip" aria-label="The four game modes">
         {MODES.map((m, i) => (
@@ -512,35 +448,12 @@ function Entry({
     <main className="entry-layout">
       <section className="entry-art">
         <Landscape />
-        <div>
-          <div className="eyebrow">SAVE A SEAT FOR YOUR PERSON</div>
-          <h1>
-            A small room.
-            <br />
-            <em>
-              A whole world
-              <br />
-              of conversation.
-            </em>
-          </h1>
-          <p>
-            No sign-ups. No spectators.
-            <br />
-            Just you, them, and the next question.
-          </p>
-        </div>
       </section>
       <section className="entry-form">
         <button className="text-button" onClick={back}>
           ← Back
         </button>
-        <div className="eyebrow">MAKE YOURSELF AT HOME</div>
-        <h1>
-          First, what
-          <br />
-          should we call you?
-        </h1>
-        <p className="muted">Your name is only used in this game room.</p>
+        <h1>Game room</h1>
         <form onSubmit={(e) => void submit(e)}>
           <label htmlFor="name">Your name</label>
           <input
@@ -586,7 +499,7 @@ function Entry({
           )}
           <Button type="submit" disabled={busy || !name.trim()}>
             {busy
-              ? "Finding your corner…"
+              ? "Connecting…"
               : join
                 ? "Join your person →"
                 : "Create our room →"}
@@ -598,8 +511,6 @@ function Entry({
             {join
               ? "Enter the code your partner shared."
               : "You’ll get a private code to share with your partner."}
-            <br />
-            Exactly two players. No public room list.
           </p>
         </div>
       </section>
@@ -670,14 +581,10 @@ function Lobby({ s, send, busy }: { s: Snapshot; send: Send; busy: boolean }) {
     });
   return (
     <>
-      <div className="eyebrow">THE ROOM IS YOURS</div>
       <div className="page-heading">
         <h1>Set the mood.</h1>
         <span className="pill">{s.players.length} / 2 players</span>
       </div>
-      <p className="muted">
-        A quick catch-up or a longer adventure. Make it your kind of evening.
-      </p>
       {s.notice && (
         <p className="notice" role="status">
           {s.notice}
@@ -685,8 +592,7 @@ function Lobby({ s, send, busy }: { s: Snapshot; send: Send; busy: boolean }) {
       )}
       {!host && (
         <p className="notice">
-          Your host chooses the settings. Mark Ready when you’re happy with
-          them.
+          The host sets the rules. Select Ready to confirm.
         </p>
       )}
       <div className="lobby-body">
@@ -702,7 +608,7 @@ function Lobby({ s, send, busy }: { s: Snapshot; send: Send; busy: boolean }) {
               <span>✧</span>
               <div>
                 <strong>Mixed Game</strong>
-                <p>A little of everything. Four modes, one shared adventure.</p>
+                <p>All four modes.</p>
               </div>
               <span className="choice-check">
                 {s.settings.mode === "mixed" ? "✓" : "+"}
@@ -1106,8 +1012,7 @@ function Round({
         {s.phase === "countdown" ? (
           <div className="countdown-stage" role="status">
             <span className="countdown-number">{seconds}</span>
-            <h2>One question. Two minds.</h2>
-            <p>You’ll both answer at the same time.</p>
+            <h2>Answer at the same time.</h2>
           </div>
         ) : s.phase === "answering" ? (
           <>
@@ -1117,8 +1022,7 @@ function Round({
                 <h2>Your answer is locked.</h2>
                 <p>{answerLabel(s.selfId, s.ownAnswer)}</p>
                 <small>
-                  Waiting for {partner.label}. Your answers will appear
-                  together.
+                  Waiting for {partner.label}.
                 </small>
               </div>
             ) : q.mode === "most_likely" || q.mode === "this_or_that" ? (
@@ -1330,7 +1234,6 @@ function Final({
 }) {
   return (
     <section className="final-screen">
-      <div className="eyebrow">A SHARED MOMENT, WELL SPENT</div>
       <div className="final-avatars">
         {s.players.map((p, i) => (
           <span className={`avatar player-${i}`} key={p.id}>
@@ -1340,7 +1243,7 @@ function Final({
         <span>✦</span>
       </div>
       <h1>
-        Your kind of <em>connection.</em>
+        Results
       </h1>
       <p className="muted">{s.players.map((p) => p.label).join(" & ")}</p>
       <div className="final-summary">
@@ -1391,10 +1294,9 @@ function Final({
         })}
       </div>
       <p className="fine-print">
-        Shared points ÷ complete rounds × 100. Incomplete and skipped rounds sit
-        out.
+        Sync score = points ÷ completed rounds × 100.
         <br />
-        Just a game, never a measure of your relationship.
+        This score only reflects the game.
       </p>
       <div className="final-actions">
         <Button disabled={busy} onClick={() => void send("again")}>
@@ -1412,10 +1314,10 @@ function Final({
         </button>
       </div>
       <p className="fine-print">
-        A new game starts only after you both mark Ready again.
+        Both players must select Ready again.
       </p>
       <details className="history">
-        <summary>Your evening, question by question</summary>
+        <summary>Round history</summary>
         <ol>
           {s.history.map((r) => (
             <li key={r.roundId}>
